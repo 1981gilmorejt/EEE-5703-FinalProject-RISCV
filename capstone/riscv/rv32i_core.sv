@@ -42,7 +42,7 @@ module rv32i_core #(
 
     // --- architectural state ---
     logic [XLEN-1:0] pc;
-    logic [XLEN-1:0] regs [0:31];
+    logic [XLEN-1:0] regs [0:31];  
 
     // --- instruction fetch / decode ---
     logic [XLEN-1:0] instr;
@@ -60,7 +60,9 @@ module rv32i_core #(
     assign funct7 = instr[31:25];
 
     // --- immediates ---
-    logic [XLEN-1:0] imm_i, imm_s, imm_b, imm_j;
+    logic [XLEN-1:0] imm_i, imm_s, imm_b, imm_j; // these immediates are for the 
+    //  supported subset of RV32I only for example, not all possible encodings. 
+    //  See RISC-V spec for details.
     assign imm_i = {{20{instr[31]}}, instr[31:20]};
     assign imm_s = {{20{instr[31]}}, instr[31:25], instr[11:7]};
     assign imm_b = {{19{instr[31]}}, instr[31], instr[7], instr[30:25], instr[11:8], 1'b0};
@@ -72,14 +74,13 @@ module rv32i_core #(
     assign rs2_val = (rs2 == 5'd0) ? '0 : regs[rs2];
 
     // --- control decode ---
-    logic       reg_write, mem_read, mem_write, branch, jump, alu_src;
+    logic       reg_write, mem_write, branch, jump, alu_src;
     logic [2:0] alu_ctrl;
     logic [1:0] wb_sel;                 // 00=alu, 01=mem, 10=pc+4
     logic [XLEN-1:0] imm;
 
     always_comb begin
         reg_write = 1'b0;
-        mem_read  = 1'b0;
         mem_write = 1'b0;
         branch    = 1'b0;
         jump      = 1'b0;
@@ -89,44 +90,72 @@ module rv32i_core #(
         imm       = imm_i;
         case (opcode)
             OP_RTYPE: begin
-                reg_write = 1'b1;
                 alu_src   = 1'b0;
                 case (funct3)
-                    3'b000:  alu_ctrl = funct7[5] ? ALU_SUB : ALU_ADD;
-                    3'b111:  alu_ctrl = ALU_AND;
-                    3'b110:  alu_ctrl = ALU_OR;
-                    3'b100:  alu_ctrl = ALU_XOR;
-                    default: alu_ctrl = ALU_ADD;
+                    3'b000: begin
+                        if (funct7 == 7'b0000000) begin
+                            reg_write = 1'b1;
+                            alu_ctrl = ALU_ADD;
+                        end else if (funct7 == 7'b0100000) begin
+                            reg_write = 1'b1;
+                            alu_ctrl = ALU_SUB;
+                        end
+                    end
+                    3'b111, 3'b110, 3'b100: begin
+                        if (funct7 == 7'b0000000) begin
+                            reg_write = 1'b1;
+                            case (funct3)
+                                3'b111: alu_ctrl = ALU_AND;
+                                3'b110: alu_ctrl = ALU_OR;
+                                3'b100: alu_ctrl = ALU_XOR;
+                                default: ;
+                            endcase
+                        end
+                    end
+                    default: ;
                 endcase
             end
             OP_ITYPE: begin
-                reg_write = 1'b1;
                 alu_src   = 1'b1;
                 imm       = imm_i;
                 case (funct3)
-                    3'b000:  alu_ctrl = ALU_ADD;   // addi
-                    3'b111:  alu_ctrl = ALU_AND;   // andi
-                    3'b110:  alu_ctrl = ALU_OR;    // ori
-                    default: alu_ctrl = ALU_ADD;
+                    3'b000: begin
+                        reg_write = 1'b1;
+                        alu_ctrl = ALU_ADD;
+                    end
+                    3'b111: begin
+                        reg_write = 1'b1;
+                        alu_ctrl = ALU_AND;
+                    end
+                    3'b110: begin
+                        reg_write = 1'b1;
+                        alu_ctrl = ALU_OR;
+                    end
+                    default: ;
                 endcase
             end
             OP_LOAD: begin
-                reg_write = 1'b1;
-                alu_src   = 1'b1;
-                imm       = imm_i;
-                alu_ctrl  = ALU_ADD;
-                mem_read  = 1'b1;
-                wb_sel    = 2'b01;
+                if (funct3 == 3'b010) begin
+                    reg_write = 1'b1;
+                    alu_src   = 1'b1;
+                    imm       = imm_i;
+                    alu_ctrl  = ALU_ADD;
+                    wb_sel    = 2'b01;
+                end
             end
             OP_STORE: begin
-                alu_src   = 1'b1;
-                imm       = imm_s;
-                alu_ctrl  = ALU_ADD;
-                mem_write = 1'b1;
+                if (funct3 == 3'b010) begin
+                    alu_src   = 1'b1;
+                    imm       = imm_s;
+                    alu_ctrl  = ALU_ADD;
+                    mem_write = 1'b1;
+                end
             end
             OP_BRANCH: begin
-                branch    = 1'b1;
-                imm       = imm_b;
+                if (funct3 == 3'b000) begin
+                    branch = 1'b1;
+                    imm    = imm_b;
+                end
             end
             OP_JAL: begin
                 reg_write = 1'b1;
@@ -190,4 +219,66 @@ module rv32i_core #(
 
     // --- debug read port ---
     assign dbg_reg = (dbg_sel == 5'd0) ? '0 : regs[dbg_sel];
+
+`ifdef RV32I_ASSERTIONS
+    logic [XLEN-1:0] assertion_x0_previous;
+    bit assertion_x0_sampled;
+
+    always_ff @(posedge clk) begin
+        if (!assertion_x0_sampled) begin
+            assertion_x0_previous <= regs[0];
+            assertion_x0_sampled <= 1'b1;
+        end else begin
+            assert (regs[0] === assertion_x0_previous)
+                else $error("x0 register storage must remain unchanged");
+            assertion_x0_previous <= regs[0];
+        end
+    end
+
+    property p_x0_read_is_zero;
+        @(negedge clk) (dbg_sel == 5'd0) |-> (dbg_reg == '0);
+    endproperty
+    assert property (p_x0_read_is_zero)
+        else $error("x0 debug read must be zero");
+
+    property p_jal_writes_pc_plus4;
+        @(posedge clk) disable iff (!rst_n)
+            (jump && (rd != 5'd0))
+            |=> (regs[$past(rd)] == $past(pc_plus4));
+    endproperty
+    assert property (p_jal_writes_pc_plus4)
+        else $error("JAL link register must receive pc + 4");
+
+    property p_beq_selects_correct_next_pc;
+        @(posedge clk) disable iff (!rst_n)
+            (branch && (rs1_val == rs2_val)) |-> (pc_next == pc_target);
+    endproperty
+    assert property (p_beq_selects_correct_next_pc)
+        else $error("taken BEQ must select its target");
+
+    property p_not_taken_beq_selects_fallthrough;
+        @(posedge clk) disable iff (!rst_n)
+            (branch && (rs1_val != rs2_val)) |-> (pc_next == pc_plus4);
+    endproperty
+    assert property (p_not_taken_beq_selects_fallthrough)
+        else $error("not-taken BEQ must select pc + 4");
+
+    property p_load_uses_effective_address;
+        @(posedge clk) disable iff (!rst_n)
+            ((opcode == OP_LOAD) && (funct3 == 3'b010))
+            |-> (reg_write && (wb_sel == 2'b01)
+                 && (dmem_addr == (rs1_val + imm_i)));
+    endproperty
+    assert property (p_load_uses_effective_address)
+        else $error("LW must read from its effective address");
+
+    property p_store_uses_effective_address_and_data;
+        @(posedge clk) disable iff (!rst_n)
+            mem_write
+            |-> ((dmem_addr == (rs1_val + imm_s))
+                 && (dmem_wdata == rs2_val));
+    endproperty
+    assert property (p_store_uses_effective_address_and_data)
+        else $error("SW must use its effective address and source data");
+`endif
 endmodule

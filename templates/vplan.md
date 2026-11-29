@@ -42,33 +42,41 @@ memories and top-level wrapper are the fixed simulation harness.
 - Use the supplied cocotb testbench, Icarus for local simulation, and
   `lib/models/rv32i_model.py` as the instruction-set reference model (ISS).
 - `program.hex` is loaded into instruction memory at simulation startup. The
-  current harness does not expose a run-time instruction-memory write port.
-  Any generated program must therefore be supplied before simulation starts,
-  or use a separately reviewed loading mechanism.
+  top-level harness has no public run-time load interface. `CoreEnv.load()`
+  currently replaces the instruction image and initializes data memory and
+  registers through simulator hierarchy handles. This back-door loader is
+  convenient for running multiple programs in one simulation, but depends on
+  the harness's internal instance and array names; it is setup, not evidence
+  that reset initializes those memories or registers.
 - The instruction image is limited to the harness's 64 words. Data-memory
   indices follow `(effective_address >> 2) mod 64`.
-- The register file is not reset. Tests initialize registers through executed
-  instructions before relying on their values; they do not assume an initial
-  value for an unwritten register. Tests store a value before relying on a
-  data-memory read.
+- The register file is not reset. The smoke test initializes the registers it
+  uses through instructions. `CoreEnv.load()` instead back-door initializes
+  all registers and data-memory words, and forces `x0` to zero in its reference
+  state. Tests using that environment must not treat this setup as reset
+  verification.
 - Expected state is advanced using the ISS once per executed instruction.
   Comparisons are made after the active clock edge has settled, using the
-  register and data-memory debug read ports. PC behavior is checked through
-  subsequent instruction effects and control-flow markers; the harness does
-  not expose a dedicated architectural PC debug port.
+  top-level register and data-memory debug read ports. The environment holds
+  the clock low while it scans these multiplexed ports. PC behavior is checked
+  through subsequent instruction effects and control-flow markers; the
+  harness does not expose a dedicated architectural PC debug port.
 
 **Testbench architecture**
 
 - **Stimulus/program generation:** directed programs first; then seeded,
   constrained-random programs over legal instruction forms and bounded
   execution.
-- **Driver:** controls clock/reset and starts each preloaded program.
-- **Monitor:** samples architectural state at the defined post-edge checkpoint.
+- **Driver:** steps the clock, controls reset, and uses the documented
+  back-door loader to install program and initial state.
+- **Monitor:** samples registers and data memory through the top-level debug
+  ports at the defined post-edge checkpoint.
 - **Scoreboard:** compares the DUT state with the independently expressed ISS
-  model and counts comparisons and mismatches.
-- **Coverage collector:** samples executed/observed behavior, not merely
-  requested generator values. Coverage and scoreboard checking are separate
-  responsibilities.
+  model and counts comparisons and mismatches. PC progression is checked
+  indirectly with control-flow markers because no public PC read port exists.
+- **Coverage collector:** `RV32ICoverage` samples successfully checked
+  executed behavior in `test_random_programs`, not merely requested generator
+  values. Coverage and scoreboard checking are separate responsibilities.
 
 ## 2. Feature list
 
@@ -100,7 +108,10 @@ encoding that is not one of the specified operations is treated as unsupported.
 
 Coverage is derived from the contract and sampled from executed behavior. A bin
 is included only when it represents a meaningful verification question.
-Coverage does not replace ISS comparisons.
+Coverage does not replace ISS comparisons. The directed tests now exercise
+several scenarios associated with these bins, but an automated coverage
+collector is enabled for the constrained-random test. Directed-test coverage
+is not yet aggregated into that report.
 
 | ID | Coverpoint | Planned bins | Why these bins matter |
 |----|------------|---------------|-----------------------|
@@ -135,37 +146,44 @@ Coverage does not replace ISS comparisons.
 
 ## 4. Test matrix
 
-All tests use the ISS for expected architectural state and must assert that the
-expected number of comparisons actually occurred. `test_final.py` and its
-associated Makefile integration are planned work; only `test_smoke.py` is
-currently present.
+All tests use the ISS for expected architectural state. The environment tests
+assert the expected number of per-instruction comparisons; the smoke test uses
+its own final-state checks. The current tests are listed separately from
+planned coverage expansion below.
 
 | Test | Features / coverage | Kind | Pass criterion |
 |------|---------------------|------|----------------|
 | `test_smoke` (existing) | F1–F12; intended C1 contribution (not yet instrumented) | Directed bring-up | All expected register and data-memory checks match the ISS; program image matches the test program |
-| `test_arithmetic_edges` (planned) | F1–F8, F14–F15; C1–C4; X1 | Directed | Arithmetic/logical outputs match the ISS for zero, bit-boundary, signed-immediate, and `rd=x0` cases |
-| `test_memory_addresses` (planned) | F9–F10, F14–F16; C1, C2, C4, C6; X1, X3 | Directed | Loads/stores use the sign-extended effective address and specified word index; stores and subsequent loads agree with ISS |
-| `test_branch_paths` (planned) | F11, F15; C1, C5; X2 | Directed | Taken and not-taken branches with zero, forward, and backward displacements reach the expected marker; skipped instructions have no side effects |
-| `test_jal_link_and_target` (planned) | F12, F14–F15; C1, C2, C4 | Directed | Target instruction executes, skipped instruction does not, and link value equals the jump instruction's `pc + 4`, including `rd=x0` |
-| `test_unsupported_nop` (planned) | F13, F15; C1 | Directed encoding classes | Selected unsupported opcodes and unsupported field combinations advance to the next instruction without register or memory changes |
-| `test_reset_restart` (planned) | F17; C7 | Directed | Assert reset for one active edge while a side-effect-free instruction is at the current PC, deassert before the next edge, and verify execution restarts from address zero |
-| `test_random_programs` (planned) | F1–F16; C1–C6; X1–X3 | Seeded constrained-random | Legal generated programs are probed with the ISS before simulation; every executed checkpoint matches; seed, coverage, comparisons, and mismatches are reported |
-| Assertion checks (planned) | F12, F14–F16 | Assertions, if supported by the selected simulator | Each property passes and has a non-vacuous activation/cover result |
+| `test_first_program` (existing) | `add`, `addi`, `sw`, `lw`; per-instruction register/data-memory checks | Directed environment test | Every checkpoint matches the ISS; final stored and loaded values are correct |
+| `test_control_flow_markers` (existing) | F11–F12; taken/not-taken branch and JAL visible effects | Directed environment test | Target/fall-through markers, skipped writes, and JAL link value match expectations |
+| `test_arithmetic_edges` (existing) | F1–F8, F14–F15; scenarios for C1–C4 and X1 (not yet collected) | Directed | Arithmetic/logical outputs match the ISS for zero, bit-boundary, signed-immediate, and `rd=x0` cases |
+| `test_memory_address_boundaries` (existing) | F9–F10, F14–F16; scenarios for C1, C2, C4, C6 and X1/X3 (not yet collected) | Directed | Loads/stores check indices 0, interior, and 63; aliases; aligned immediate boundaries; and 32-bit address wrap |
+| `test_branch_signed_and_zero_offsets` (existing) | F11, F15; scenarios for C1/C5 and X2 (not yet collected) | Directed | Taken/not-taken branches with zero, forward, and backward displacements produce expected marker effects, including a target with bit 1 set |
+| `test_jal_to_x0` (existing) | F12, F14–F15; destination `x0` case | Directed | JAL reaches its target while discarding its link write to `x0` |
+| `test_unsupported_encodings_are_nops` (existing) | F13, F15; representative opcode and field classes | Directed encoding classes | Unsupported encodings advance without register or memory side effects |
+| `test_reset_restart` (existing) | F17; reset/restart case | Directed | Assert reset for one active edge while a side-effect-free instruction is current; verify fetch restarts from address zero through program effects |
+| `test_random_programs` (existing) | F1–F12, F14–F16; sampled legal-opcode C1, C2–C6, and X1–X3 bins | Seeded constrained-random | A bounded legal program is preflighted with a separate ISS run; every executed checkpoint matches; seed, instruction image, coverage bins, and comparison count are reported |
+| SystemVerilog property assertions (implemented; enable with `RV32I_ASSERTIONS`) | F12, F14–F16 | x0 read/storage, JAL link, both BEQ outcomes, LW effective address, and SW address/data | Assertions enabled under Verilator; all 10 Cocotb tests passed with assertions active |
 
-Random stimulus will be constrained to legal encodings, initialized operands,
-the 64-word program limit, aligned word accesses, and bounded execution. Directed
-tests remain responsible for required corners that random sampling may miss.
-The seed is logged so failures can be reproduced. Any reset injection must also
-reset or otherwise correctly update the reference model.
+Random stimulus is constrained to supported encodings, initialized registers
+and data memory, the 64-word program limit, aligned word accesses, and bounded
+control flow ending in a halt. Most generated control transfers are forward;
+one controlled backward branch changes a reserved register before falling
+through. A separate ISS preflight proves that each generated program reaches
+the halt within a bounded number of instructions before the DUT is run.
+`RV32I_SEED` selects the seed (default 5703); both the seed and exact
+instruction image are logged for reproduction. Directed tests remain
+responsible for required corners that random sampling may miss. Reset injection
+is covered separately and updates the ISS PC.
 
 ## 5. Ambiguities, risks, and decisions
 
 | ID | Ambiguity or risk | Source / evidence | Decision for this plan | Residual risk / status |
 |----|-------------------|------------------|------------------------|------------------------|
-| R1 | “Everything else” is a broad description of unsupported encodings; the spec does not list every invalid opcode/funct-field combination. | Supported instruction subset; RTL decode inspected | Treat only canonical encodings of the 12 listed instructions as supported. Test representative unsupported major opcodes and unsupported field combinations, requiring NOP behavior. | The 2^32 encoding space is not exhaustively tested. RTL inspection shows some opcode cases use default ALU behavior without fully rejecting unsupported function fields; the planned tests may expose a contract violation that must be resolved before sign-off. |
+| R1 | “Everything else” is a broad description of unsupported encodings; the spec does not list every invalid opcode/funct-field combination. | Supported instruction subset; RTL decode inspected | Treat only canonical encodings of the 12 listed instructions as supported. Directed tests cover an unsupported major opcode and representative invalid `funct3`/`funct7` cases, requiring NOP behavior. | The 2^32 encoding space is not exhaustively tested; only representative unsupported encodings are covered. |
 | R2 | Side effects while reset is asserted are not specified beyond the PC reset behavior. | Reset section; RTL has separate register/memory write logic not gated by `rst_n` | Require PC to reset on the active edge. Assert reset for one edge while a side-effect-free instruction is at the current PC, then deassert before the next edge. | Behavior of instruction side effects while reset is low remains unspecified and unverified. |
-| R3 | Register-file initial values are undefined by reset; data-memory initial state is not part of the core reset contract. | Reset section; fixed harness implementation | Initialize every register and memory location the test relies on through program behavior; do not infer reset behavior from initial simulator values. | Unwritten registers and memory locations are not assigned a functional initial-state guarantee. |
-| R4 | Instruction memory is loaded from `program.hex` at time zero; no run-time load interface is exposed. | `rv32i_imem.sv`, `rv32i_top.sv` | Directed programs use preloaded images. Decide and document a deterministic pre-simulation image-generation flow before claiming constrained-random program coverage. | Random stimulus is not fully implementable through the current public harness interface alone; avoid hierarchical memory writes unless explicitly approved and documented. |
+| R3 | Register-file initial values are undefined by reset; data-memory initial state is not part of the core reset contract. | Reset section; fixed harness implementation | The smoke test initializes values through executed instructions. `CoreEnv.load()` back-door initializes registers and data memory for directed tests. Neither setup is counted as reset verification. | Unwritten registers and memory locations have no functional initial-state guarantee from reset. |
+| R4 | Instruction memory is loaded from `program.hex` at time zero; no public run-time load interface is exposed. | `rv32i_imem.sv`, `rv32i_top.sv` | Directed and random environment tests use the documented simulator-hierarchy loader. The random test logs its seed and exact generated image and preflights control flow in the ISS. | The environment depends on internal hierarchy names; a public load port or simulator-independent image-generation flow is not implemented. |
 | R5 | The harness has architectural register and data-memory read ports, but no dedicated PC debug port. | `rv32i_top.sv`, observability hooks | Verify PC/control flow with marker instructions, links, skipped side effects, and ISS execution order rather than adding hierarchical peeks. | Direct per-cycle PC comparison is not part of this plan. |
 | R6 | The provided assembler and ISS reside in the same Python model package. A shared encoding/modeling error could make generated programs and expected values agree incorrectly. | `lib/models/rv32i_model.py` | Probe programs in the ISS before simulation and retain directed known-answer cases, including hand-reviewed instruction words and architectural outcomes. | Common-mode errors in the supplied model/assembler cannot be ruled out completely. |
 | R7 | BEQ/JAL can produce a PC with bit 1 set, while instruction memory indexes by `address >> 2`, discarding that bit. | Memory map; `rv32i_imem.sv` | Follow the specified word-index mapping and include a branch/JAL target with bit 1 set that maps into the loaded image. | This verifies the stated simulator contract, not behavior of a full RV32I implementation with compressed instructions. |
@@ -188,15 +206,34 @@ bug-free.
   uncovered item as inapplicable with justification, unreachable with evidence,
   or accepted residual risk. Report numerator, denominator, and any model
   changes; do not use a percentage alone.
-- **Mutation:** preserve the observed released-pool result of 8/8 found as a
-  baseline. Run the final suite against the course hidden pool; report the
-  exact Gradescope found/total/threshold result and investigate every survivor
-  as a reachability, observability, or checker gap.
-- **Assertions:** report which planned properties were implemented and
-  activated. Do not count an assertion as evidence if its antecedent never
-  occurred. If the selected tool cannot run a property, report it as not run.
-- **Lint:** run Verilator with `-Wall`; record tool output and justify any
-  waivers rather than silently suppressing warnings.
+- **Mutation:** the released eight-mutant pool was evaluated against isolated
+  temporary RTL copies. All 8/8 were found by Cocotb assertion failures:
+  `add_becomes_sub`, `and_becomes_or`, `or_becomes_and`, `xor_becomes_and`,
+  `beq_polarity`, `jal_link_wrong`, `pc_increment_2`, and
+  `load_writeback_addr`. The clean RTL regression passed after the mutation
+  runs. This is local released-pool evidence, not the course hidden-pool
+  result. Run the final suite against the hidden pool; report the exact
+  Gradescope found/total/threshold result and investigate every survivor as a
+  reachability, observability, or checker gap.
+- **Assertions:** the Cocotb tests use Python `assert` checks for scoreboard
+  comparisons and directed outcomes. Separately, `rv32i_core.sv` now has
+  SystemVerilog assertions for x0 reads and storage stability, JAL's `pc + 4`
+  link, taken and not-taken BEQ PC selection, and LW/SW effective addresses
+  (plus SW source data). They are guarded by `RV32I_ASSERTIONS` and were run
+  with Verilator using
+  `make -B -C capstone/riscv SIM=verilator EXTRA_ARGS="--assert -DRV32I_ASSERTIONS"`.
+  The full suite passed 10/10. The directed and random tests exercise the
+  asserted JAL, branch, load/store, and x0 cases; Cocotb checks remain separate
+  from SVA evidence.
+- **Lint:** Verilator 5.051 completed
+  `verilator --lint-only -Wall -Wno-fatal --assert -DRV32I_ASSERTIONS --top-module rv32i_top capstone/riscv/rv32i_core.sv capstone/riscv/rv32i_top.sv capstone/riscv/rv32i_imem.sv capstone/riscv/rv32i_dmem.sv`
+  with two `UNUSEDSIGNAL` warnings: `addr[31:8,1:0]` in the instruction and
+  data memory modules. These bits are intentionally excluded by the
+  `addr[7:2]` word-index mapping; low bits are byte offsets under the
+  word-aligned contract, and high bits are ignored by the harness. `-Wno-fatal`
+  allows lint to complete without hiding the warnings. The unused `mem_read`
+  control signal in the core was removed. The standard Icarus regression and
+  the assertion-enabled Verilator regression each passed 10/10 tests.
 - **Reproducibility:** record simulator, command, random seed(s), test results,
   comparison count, coverage report, and mutation results.
 - **Risk closure:** every row in Section 5 has a disposition and residual-risk

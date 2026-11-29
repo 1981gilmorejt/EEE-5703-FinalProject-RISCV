@@ -146,35 +146,31 @@ class RV32I:
         next_pc = (self.pc + 4) & XMASK
 
         if opcode == OP_RTYPE:
-            if funct3 == 0b000:
-                r = (a - b) if (funct7 == 0b0100000) else (a + b)
-            elif funct3 == 0b111:
-                r = a & b
-            elif funct3 == 0b110:
-                r = a | b
-            elif funct3 == 0b100:
-                r = a ^ b
-            else:
-                r = a + b
-            self._w(rd, r)
+            if funct3 == 0b000 and funct7 == 0b0000000:
+                self._w(rd, a + b)
+            elif funct3 == 0b000 and funct7 == 0b0100000:
+                self._w(rd, a - b)
+            elif funct3 == 0b111 and funct7 == 0b0000000:
+                self._w(rd, a & b)
+            elif funct3 == 0b110 and funct7 == 0b0000000:
+                self._w(rd, a | b)
+            elif funct3 == 0b100 and funct7 == 0b0000000:
+                self._w(rd, a ^ b)
         elif opcode == OP_ITYPE:
             imm = imm_i & XMASK
             if funct3 == 0b000:
-                r = a + imm_i
+                self._w(rd, a + imm_i)
             elif funct3 == 0b111:
-                r = a & imm
+                self._w(rd, a & imm)
             elif funct3 == 0b110:
-                r = a | imm
-            else:
-                r = a + imm_i
-            self._w(rd, r)
-        elif opcode == OP_LOAD:
+                self._w(rd, a | imm)
+        elif opcode == OP_LOAD and funct3 == 0b010:
             addr = (a + imm_i) & XMASK
             self._w(rd, self.load_word(addr))
-        elif opcode == OP_STORE:
+        elif opcode == OP_STORE and funct3 == 0b010:
             addr = (a + imm_s) & XMASK
             self.dmem[(addr >> 2) % self.dmem_size] = b & XMASK
-        elif opcode == OP_BRANCH:
+        elif opcode == OP_BRANCH and funct3 == 0b000:
             if a == b:                        # BEQ only in this subset
                 next_pc = (self.pc + imm_b) & XMASK
         elif opcode == OP_JAL:
