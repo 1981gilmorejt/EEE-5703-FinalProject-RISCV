@@ -105,7 +105,7 @@ at each milestone.
 
 - [X] Justin has checked every claim against the repository and Gradescope
   evidence.
-- [X] Updated at every milestone rather than reconstructed later.
+- [ ] Updated at every milestone rather than reconstructed later.
 - [X] Justin has reviewed and approved this final wording.
-- [X] The individual confidential peer evaluation has been submitted outside
+- [ ] The individual confidential peer evaluation has been submitted outside
   this repository, if required for a one-member team.
