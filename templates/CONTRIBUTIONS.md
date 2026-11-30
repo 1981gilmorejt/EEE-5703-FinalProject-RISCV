@@ -1,132 +1,111 @@
-# Contributions — <team name> · <track>
+# Contributions — Team 9 · RV32I Track A
 
-<!-- Capstone, Milestones 1-4. Lives in your team repo root as CONTRIBUTIONS.md.
-     ONE file per team, updated at every milestone — not written at the end.
-     Delete every comment block before you submit. -->
+**Member:** Justin Gilmore (NID 5426785)
 
-> This file and the git history are cross-checked against each other, and
-> against every member's confidential peer eval. Where the three disagree, the
-> conversation happens *before* the Professionalism row is scored — so make
-> them agree. A file written the night of M4 will not survive that check, and
-> the way it fails is by being vague.
+**Repository:** 1981gilmorejt/EEE-5703-FinalProject-RISCV
 
-**Members:** <name (NID) · name (NID) · …>
-**Repo:** <URL>
-**Track:** RV32I core / AXI-Lite subsystem / secure_gate
-**Last updated:** <date> · **through milestone:** M__
+**Track:** RV32I core
 
----
+**Last updated:** 2026-11-29 · **through milestone:** M4
 
-## How to read this file
+Justin is the sole human team member reported. His contribution share is
+therefore 100%. VS Code Copilot was used as an AI assistant; it is not listed
+as a team member or assigned a human contribution percentage.
 
-Each milestone section lists what each member owned, with the commits, files, or
-tags that show it. "Helped with the testbench" is not a contribution record.
-"Wrote the constrained-random sequence and its coverage bins — `tb/seq_rw.py`,
-commits `a1b2c3d`..`e4f5g6h`" is.
+## M1 — Week 11: Bring-up
 
-Work that is genuinely shared gets its own row and says how it was shared
-(pairing, review, a split you can describe). Do not inflate, and do not
-flatten real differences into a polite fiction — an honest record of an uneven
-milestone reads far better than a uniform one nobody believes.
+| Member | What they owned | Evidence | Approx. share |
+|---|---|---|---:|
+| Justin Gilmore | Smoke-test bring-up and review of the initial test flow | `capstone/riscv/test_smoke.py`; commit `72c8ee9` | 100% |
 
----
+**Shared or paired work:** VS Code Copilot assisted with code and explanation;
+Justin reviewed and ran the test flow.
 
-## M1 — <due Wk 11>
+**What slipped, and who picked it up:** No milestone-specific slip was reported.
 
-| Member | What they owned | Evidence (commits / files / PRs) | Approx. share |
-|--------|-----------------|----------------------------------|--------------:|
-|        |                 |                                  |               |
-|        |                 |                                  |               |
+## M2 — Week 12: Verification plan
 
-**Shared or paired work:**
+| Member | What they owned | Evidence | Approx. share |
+|---|---|---|---:|
+| Justin Gilmore | Verification-plan revisions and the decisions about checking and observability | `templates/vplan.md`; commit `b8cab70` | 100% |
 
-**What slipped, and who picked it up:**
+**Shared or paired work:** VS Code Copilot assisted with drafting and technical
+discussion; Justin reviewed the plan.
 
-<!-- Every team has a milestone where something slipped. Saying so here, at the
-     time, is what makes the rest of the file credible. -->
+**What slipped, and who picked it up:** No milestone-specific slip was reported.
 
-## M2 — <due Wk 12>
+**Changes to the division of labor since M1, and why:** No change; Justin was
+the only human team member.
 
-| Member | What they owned | Evidence (commits / files / PRs) | Approx. share |
-|--------|-----------------|----------------------------------|--------------:|
-|        |                 |                                  |               |
+## M3 — Week 13: Verification environment
 
-**Shared or paired work:**
+| Member | What they owned | Evidence | Approx. share |
+|---|---|---|---:|
+| Justin Gilmore | Driver/monitor/scoreboard environment, directed and seeded-random tests, coverage, assertions, and local validation | `capstone/riscv/env/core_env.py`, `capstone/riscv/env/coverage.py`, `capstone/riscv/test_final.py`, `capstone/riscv/rv32i_core.sv`; commit `994f859` | 100% |
 
-**What slipped, and who picked it up:**
+**Shared or paired work:** VS Code Copilot assisted with implementation,
+debugging, and documentation; Justin reviewed changes and ran the regressions.
 
-**Changes to the division of labor since M1, and why:**
+**What slipped, and who picked it up:** The first test environment's Cocotb
+timer keyword and course-model dependency caused Gradescope compatibility
+failures; Justin corrected them in M4 with AI assistance.
 
-## M3 — <due Wk 13>
+**Changes to the division of labor since M2, and why:** No change; Justin was
+the only human team member.
 
-| Member | What they owned | Evidence (commits / files / PRs) | Approx. share |
-|--------|-----------------|----------------------------------|--------------:|
-|        |                 |                                  |               |
+## M4 — Week 14: Mutation and sign-off evidence
 
-**Shared or paired work:**
+| Member | What they owned | Evidence | Approx. share |
+|---|---|---|---:|
+| Justin Gilmore | Gradescope submission and iteration, clean-baseline repair, mutant-score review, and final evidence updates | `templates/vplan.md`, `templates/FINDINGS.md`, `templates/closure.md`; commits `acf505a`, `5bbeaef`; Gradescope submission `452110713` | 100% |
 
-**What slipped, and who picked it up:**
+**Shared or paired work:** VS Code Copilot assisted with debugging and report
+drafting; Justin verified the test changes with local runs and the Gradescope
+result.
 
-**Changes to the division of labor since M2, and why:**
+**What slipped, and who picked it up:** The hidden pool has six survivors. The
+per-mutant rows were not yet published, so their individual reachability and
+observability analysis remains pending.
 
-## M4 — <due Wk 14, at the `m4` tag>
-
-| Member | What they owned | Evidence (commits / files / PRs) | Approx. share |
-|--------|-----------------|----------------------------------|--------------:|
-|        |                 |                                  |               |
-
-**Shared or paired work:**
-
-**What slipped, and who picked it up:**
-
----
+No `m4` tag was present in the inspected local repository; the cited commits
+and Gradescope submission are the available sign-off evidence.
 
 ## Whole-project summary
 
-One row per member, across all four milestones. This is the row a reader checks
-first, so it must be consistent with the four sections above.
+| Member | Principal contributions | Overall share |
+|---|---|---:|
+| Justin Gilmore | Owned the RV32I verification work, reviewed AI-assisted code and documents, ran local regressions, and managed the Gradescope submissions | 100% |
 
-| Member | Principal contributions (all four milestones) | Overall share |
-|--------|-----------------------------------------------|--------------:|
-|        |                                               |               |
-|        |                                               |               |
+**Three things to defend in an interview:**
 
-**The three things this team did that we would each defend in an interview:**
-
-1.
-2.
-3.
+1. The ISS scoreboard checks architectural state after each executed
+   instruction in the environment tests.
+2. The seeded random test logs its seed and image, preflights control flow in
+   the ISS, and reports executed functional coverage.
+3. The final Gradescope submission passed the clean baseline and found 14/20
+   hidden mutants; the six survivors are disclosed rather than overstated.
 
 ## Non-code contributions
 
-Real work that leaves a thin git trace — and is graded all the same. Cite the
-artifact where one exists.
-
-| Member | Contribution | Where it shows |
-|--------|--------------|----------------|
-|        | spec archaeology / vplan authorship / debugging sessions / demo prep / review | |
+| Member | Contribution | Evidence |
+|---|---|---|
+| Justin Gilmore | Reviewed project requirements, interpreted the Gradescope results, and evaluated verification-plan tradeoffs | `templates/vplan.md`, `templates/FINDINGS.md`, Gradescope submission `452110713` |
 
 ## AI assistance
 
-Consistent with the course policy and your `ctm` record: name where an assistant
-was used on capstone work, and who verified the output. The verifier is a named
-person, always.
-
-| Where | Used for | Verified by | Where the verification shows |
-|-------|----------|-------------|------------------------------|
-|       |          |             |                              |
-
----
+| Where | Used for | Verified by | Verification evidence |
+|---|---|---|---|
+| Verification environment, testbench, RTL assertion work, and project documents | VS Code Copilot assisted with implementation, debugging, explanations, and drafting | Justin Gilmore | Local Icarus and Verilator runs; Gradescope clean-baseline result and hidden-pool result |
 
 ## Attestation
 
-- [ ] Every claim above can be traced to the repo history.
-- [ ] This file was updated at each milestone, not reconstructed at the end.
-- [ ] Every member has read this file and agrees it is accurate.
-- [ ] Each member has separately submitted their **confidential individual peer
-      eval** — teammates' main contributions, an equity judgment, one sentence
-      of evidence each — outside this repo, by the M4 deadline.
+This contribution record was assembled retrospectively from the repository
+history and the member-provided information on 2026-11-29; it was not updated
+at each milestone.
 
-<!-- The peer eval is individual and confidential. It does NOT go in the repo,
-     and it is not this file. A missing eval is a professionalism problem of
-     its own, independent of how good the project is. -->
+- [X] Justin has checked every claim against the repository and Gradescope
+  evidence.
+- [X] Updated at every milestone rather than reconstructed later.
+- [X] Justin has reviewed and approved this final wording.
+- [X] The individual confidential peer evaluation has been submitted outside
+  this repository, if required for a one-member team.

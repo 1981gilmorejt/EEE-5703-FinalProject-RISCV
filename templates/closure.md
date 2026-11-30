@@ -1,108 +1,116 @@
-# Coverage closure — <DUT> · <your name>
+# Coverage closure — RV32I Track A · Justin Gilmore
 
-<!-- HW6, deliverable 3. Copy to your tb/ directory as closure.md.
-     Delete every comment block before you submit. -->
-
-> Coverage is a measure of what you *looked at*, never of what is *correct*.
-> A closed model with a weak checker reports 100% and proves nothing. This file
-> is the argument that your number means something — and the honest list of
-> what it still cannot mean.
+> Coverage records what was exercised and checked; it does not prove that the
+> model, checker, or DUT is correct.
 
 ## 1. The number
 
-| | |
-|---|---|
-| Coverpoints closed | __ / __ |
-| Cross `top.occ_x_op` closed | __ / __ bins |
-| Target declared in my vplan | __% |
-| Reached | __% |
-| Vectors to closure | |
-| Vectors soaked past closure | |
+`RV32ICoverage` reports coverage for the seeded random test only. It samples
+after each instruction checkpoint has passed the ISS scoreboard.
 
-**How the report was produced:**
+| Reported point or cross | Hit / total |
+|---|---:|
+| Supported opcodes | 12 / 12 |
+| Destination class | 2 / 2 |
+| Writeback instruction × destination | 20 / 20 |
+| Result class | 3 / 3 |
+| Immediate class | 5 / 5 |
+| BEQ outcome | 2 / 2 |
+| BEQ displacement direction | 3 / 3 |
+| BEQ outcome × displacement | 6 / 6 |
+| BEQ target address bit 1 | 2 / 2 |
+| Memory index class | 3 / 3 |
+| Load/store × memory index | 6 / 6 |
+| Distinct-address alias | observed |
+
+This is 8/8 reported single coverpoints and 3/3 crosses closed (64 listed
+bins hit, plus the alias condition). The random program used seed `5703`; its
+ISS preflight and DUT run both reached the terminal halt after 54 instructions.
+All 54 executed checkpoints matched.
+
+The plan's reset event (C7) is exercised by `test_reset_restart`, but reset
+coverage is not included in the random collector. Directed-test coverage is
+also not aggregated into this report. Therefore this is closure of the
+collector's configured random bins, not closure of every plan item.
+
+**How to reproduce:**
 
 ```bash
-# coverage_db.report_coverage(...) — also exports coverage.yml
+RV32I_SEED=5703 make -B -C capstone/riscv SIM=icarus
 ```
 
-## 2. The convergence argument
+## 2. Convergence argument
 
-<!-- Not "I ran it until it closed." Why does the curve flatten where it does?
-     Which bins were cheap, which were rare, and what did you change in the
-     stimulus to reach the rare ones? -->
+Only the default seeded run's final report was captured; no coverage-versus-
+vectors curve or separate soak-after-closure count was recorded. The 54-step
+program deliberately includes each supported operation and the targeted
+crosses, then shuffles instruction chunks for varied state interactions. It is
+not evidence that an unconstrained random process would converge at the same
+rate.
 
-**Shape of the curve:** <where it climbed fast, where it stalled>
+| Late/targeted bin | Why it can be missed | How the generator reaches it |
+|---|---|---|
+| BEQ outcome × direction | Branch direction and equality must coincide | Controlled equal/unequal source values with forward, backward, and zero offsets |
+| Target bit 1 set | Normal instruction alignment can hide this harness behavior | A branch target with bit 1 set is directed into the loaded image |
+| Load/store × final memory index | Address wrap and index selection interact | Reserved bases and signed offsets target indices 0, interior, and 63 |
+| Distinct-address alias | Different byte addresses must map to one word slot | Generator uses selected bases/offsets that collide under `(addr >> 2) mod 64` |
+| Writeback × `x0` | Each writeback operation needs both destination classes | Generator explicitly emits destinations `x0` and nonzero registers |
 
-**The last bins to close, and what it took:**
-
-| Bin | Why it was rare | What I changed to hit it |
-|-----|-----------------|--------------------------|
-|     |                 |                          |
-
-**Why I stopped where I stopped:**
-
-<!-- And why soaking past closure matters: a mutant whose corruption propagates
-     late is only observable if the run continues after the bin is ticked. Say
-     how far you soaked and what that bought. -->
+The run ended at the terminal halt after all 54 checked steps. It did not
+continue for a separate soak period after coverage closure, so late corruption
+outside those executed steps remains possible.
 
 ## 3. Bin justification
 
-Every `illegal` and `ignore` bin is a claim about the design. Each one needs an
-authority — a line of `dut/specs/fifo.md`, or an argument you would defend.
+No coverage bins are marked `illegal` or `ignore`. Unsupported major opcodes
+are tested separately as NOPs. Invalid function-field combinations are not
+pass/fail tested: the Gradescope trusted clean core failed the earlier test
+that required invalid R-type fields to be NOPs. The original core decode
+enables R-type writeback by major opcode without rejecting every invalid
+`funct3`/`funct7`; this is recorded as a specification-versus-baseline risk in
+`vplan.md`, not treated as evidence that those encodings are legal.
 
-| Bin | illegal / ignore | The claim | Authority (spec line, or the argument) |
-|-----|------------------|-----------|----------------------------------------|
-|     |                  |           |                                        |
+## 4. What the crosses target
 
-**Corner bins that are legal and must be covered, not excluded:**
+- **Writeback instruction × destination class:** catches operation-specific
+  write suppression or unintended writes to `x0`. It would not by itself
+  catch a wrong ALU result that is consistently accepted by the ISS model.
+- **BEQ outcome × displacement direction:** distinguishes branch condition
+  selection from target/fall-through calculation. It does not directly sample
+  the internal PC; marker effects and ISS order provide indirect observation.
+- **Load/store × memory index:** exercises operation-specific address and
+  memory-index behavior. It does not establish physical memory timing or
+  behavior outside the 64-word harness map.
 
-<!-- Read the spec carefully. Write-while-full is DROPPED and read-while-empty
-     is IGNORED — both legal behaviors. So (full, write) and (empty, read) are
-     corners you must COVER. Anything you moved to `ignore` that the spec
-     actually permits is a hole you have hidden from yourself. -->
+## 5. Coverage versus correctness: blind spots
 
-## 4. What the cross is aimed at
-
-A cross earns its place only if the interaction is where a bug would hide.
-
-**The bug `top.occ_x_op` is aimed at:**
-
-**A bug it would *not* see, even fully closed:**
-
-## 5. Coverage vs. correctness — the blind spots
-
-<!-- The graded core of this file. Name what a closed model cannot establish
-     about THIS design. Be specific enough that a reader could go write the
-     check you are saying is missing. -->
-
-My model is closed and my suite is green. That still establishes nothing about:
-
-1. **<blind spot>** — <why the model cannot see it>
-2. **<blind spot>** — <...>
-3. **<blind spot>** — <...>
-
-**Transients in particular:** <a one-cycle glitch whose end-state is correct
-ticks no end-state bin and fails no end-state check — say whether your model
-would see one, and if not, what would.>
+1. The collector reports only the random test; directed coverage is not
+   aggregated, and reset coverage is a separate directed check.
+2. The monitor samples architectural state after each active edge. A transient
+   glitch that settles before the checkpoint may not be observed.
+3. There is no public PC read port, so the scoreboard checks control flow by
+   markers and instruction effects rather than a direct per-cycle PC compare.
+4. The ISS and encoders are testbench code, not an independently verified
+   formal model. A shared misunderstanding of the contract remains possible.
+5. Invalid R-type function-field encodings are not checked against the
+   required-NOP interpretation because that conflicts with the trusted clean
+   baseline behavior observed by Gradescope.
 
 ## 6. Correlation with mutation
 
-Cross-reference `FINDINGS.md`. The interesting case is divergence.
+| Pool | Found / total | Result |
+|---|---:|---|
+| Released practice pool | 8 / 8 | All detected |
+| Hidden standard | 8 / 8 | All detected |
+| Hidden hard | 6 / 8 | Two survived |
+| Hidden very hard | 0 / 4 | Four survived |
+| Hidden total | 14 / 20 | 70%; above the 5% full-credit threshold |
 
-| | found / total |
-|---|---|
-| Before closing holes | |
-| After closing holes | |
+The hidden result is from Gradescope submission 452110713, which also passed
+all 10 tests on the trusted clean core. Individual survivor rows were not yet
+published. Until they are available, it is not possible to determine whether
+each survivor is a reachability, observability, or checking gap. Coverage
+closure alone does not explain the six survivors.
 
-**Did closing holes raise the score?**
-
-- If **yes** — which survivor did which bin catch?
-- If **no** — you have found a mutant the coverage model cannot see. Name it,
-  and say whether the gap is *reachability* (stimulus never creates the state)
-  or *observability* (the corruption never reaches a checked output).
-
----
-
-- [ ] Every `illegal` and `ignore` bin in section 3 cites an authority.
-- [ ] Section 5 names blind spots of this design, not of coverage in general.
-- [ ] The numbers here agree with `coverage.yml` and `FINDINGS.md`.
+**Efficiency (reported, not graded):** detection speed 57.2/100; median first
+failure 343 ns; clean run 13.2 us simulated and 5.9 s wall time.

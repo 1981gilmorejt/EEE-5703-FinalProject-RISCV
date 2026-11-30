@@ -204,9 +204,9 @@ testing every unsupported 32-bit encoding.
 Sign-off is a documented engineering judgment, not a claim that the core is
 bug-free.
 
-- **Clean baseline:** all 10 tests pass locally with Icarus on both the current
-  RTL and the repository's original clean core. The Gradescope trusted-core
-  result remains pending a new submission.
+- **Clean baseline:** submission 452110713 passed all 10 tests on Gradescope's
+  trusted clean `rv32i_core.sv`. The full suite also passed locally with
+  Icarus on the current RTL and the repository's original clean-core proxy.
 - **Gradescope baseline status:** submission 452102666 passed `test_smoke`, but
   its nine `test_final` cases failed at 0.00 ns. The environment used Cocotb's
   newer `unit=` timer keyword; it now uses the older-compatible `units=`
@@ -216,9 +216,7 @@ bug-free.
   included invalid R-type function fields, but the original clean core enables
   R-type writeback by major opcode without rejecting every invalid
   `funct3`/`funct7`. The test now checks unsupported major opcodes that take the
-  default NOP decode. The complete Icarus suite passes 10/10 on both the
-  current RTL and the repository's original clean core. This is a local
-  baseline proxy; submit again to verify against Gradescope's trusted files.
+  default NOP decode. Submission 452110713 passed 10/10 on the trusted design.
 - **Checking evidence:** zero mismatches; report the number of ISS comparisons
   and assert that it is nonzero and equal to the expected checkpoint count.
 - **Functional coverage:** hit every required bin and cross, or classify each
@@ -229,11 +227,13 @@ bug-free.
   temporary RTL copies. All 8/8 were found by Cocotb assertion failures:
   `add_becomes_sub`, `and_becomes_or`, `or_becomes_and`, `xor_becomes_and`,
   `beq_polarity`, `jal_link_wrong`, `pc_increment_2`, and
-  `load_writeback_addr`. The clean RTL regression passed after the mutation
-  runs. This is local released-pool evidence, not the course hidden-pool
-  result. Run the final suite against the hidden pool; report the exact
-  Gradescope found/total/threshold result and investigate every survivor as a
-  reachability, observability, or checker gap.
+  `load_writeback_addr`. The Gradescope hidden pool found 14/20 mutants (70%),
+  meeting its 5% full-credit threshold: standard 8/8, hard 6/8, very hard
+  0/4. Six mutants survived (two hard, four very hard); mutant-level rows were
+  not yet published, so reachability/observability classification remains
+  pending those details. Reported detection speed was 57.2/100, with median
+  first failure at 343 ns; the clean run was 13.2 us simulated and 5.9 s wall
+  time. Do not equate the threshold pass with exhaustive sign-off.
 - **Assertions:** the Cocotb tests use Python `assert` checks for scoreboard
   comparisons and directed outcomes. Separately, `rv32i_core.sv` now has
   SystemVerilog assertions for x0 reads and storage stability, JAL's `pc + 4`

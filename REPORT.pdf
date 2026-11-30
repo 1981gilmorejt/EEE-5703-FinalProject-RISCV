@@ -1,0 +1,132 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 5151 >>
+stream
+BT
+/F2 19 Tf 1 0 0 1 54 738.0 Tm (Final Project Sign-Off Report) Tj
+/F1 10 Tf 1 0 0 1 54 708.0 Tm (Team 9 | RV32I Track A | Justin Gilmore \(NID 5426785\)) Tj
+/F1 10 Tf 1 0 0 1 54 691.0 Tm (November 29, 2026) Tj
+/F2 13 Tf 1 0 0 1 54 674.0 Tm (Executive summary) Tj
+/F1 9 Tf 1 0 0 1 54 652.0 Tm (The submitted verification suite passed all 10 tests on Gradescope's trusted clean RV32I core. The hidden) Tj
+/F1 9 Tf 1 0 0 1 54 640.0 Tm (mutation pool reported 14 of 20 mutants found \(70%\), above the stated 5% full-credit threshold. The) Tj
+/F1 9 Tf 1 0 0 1 54 628.0 Tm (released practice pool result was 8/8. These results support the stated clean-baseline and) Tj
+/F1 9 Tf 1 0 0 1 54 616.0 Tm (mutation-threshold criteria; they do not prove the RTL bug-free or exhaustively verified.) Tj
+/F2 13 Tf 1 0 0 1 54 602.0 Tm (1. Scope and verification architecture) Tj
+/F1 9 Tf 1 0 0 1 54 580.0 Tm (The DUT is the course RV32I core implementing add, sub, and, or, xor, addi, andi, ori, lw, sw, beq, and) Tj
+/F1 9 Tf 1 0 0 1 54 568.0 Tm (jal. Cocotb tests drive programs and compare architectural register and data-memory state against a) Tj
+/F1 9 Tf 1 0 0 1 54 556.0 Tm (testbench-owned instruction-set model at post-edge checkpoints. The harness has debug read ports for) Tj
+/F1 9 Tf 1 0 0 1 54 544.0 Tm (registers and data memory, but no public PC read port; control flow is observed indirectly through) Tj
+/F1 9 Tf 1 0 0 1 54 532.0 Tm (instruction effects and markers.) Tj
+/F1 9 Tf 1 0 0 1 54 518.0 Tm (The extended tests use the private model at capstone/riscv/env/rv32i_model.py because Gradescope replaces) Tj
+/F1 9 Tf 1 0 0 1 54 506.0 Tm (the course model. Testbench memory and register setup uses simulator hierarchy handles, which is a) Tj
+/F1 9 Tf 1 0 0 1 54 494.0 Tm (portability limitation rather than reset evidence.) Tj
+/F2 13 Tf 1 0 0 1 54 480.0 Tm (2. Method 1: directed verification) Tj
+/F1 9 Tf 1 0 0 1 54 458.0 Tm (Directed tests cover the first program, control-flow markers, arithmetic edge cases, memory-address) Tj
+/F1 9 Tf 1 0 0 1 54 446.0 Tm (boundaries, signed and zero branch offsets, jal to x0, unsupported major opcodes, and reset/restart.) Tj
+/F1 9 Tf 1 0 0 1 54 434.0 Tm (Known-answer scenarios target specific architectural behaviors. The suite also includes the smoke test.) Tj
+/F1 9 Tf 1 0 0 1 54 422.0 Tm (The complete Gradescope run reported 10/10 tests passing on the trusted clean core.) Tj
+/F2 13 Tf 1 0 0 1 54 408.0 Tm (3. Method 2: seeded constrained-random verification) Tj
+/F1 9 Tf 1 0 0 1 54 386.0 Tm (The random test uses seed 5703 by default, records its seed and generated program image, preflights) Tj
+/F1 9 Tf 1 0 0 1 54 374.0 Tm (control flow in the ISS, and compares executed DUT checkpoints with the model. In the reported closure) Tj
+/F1 9 Tf 1 0 0 1 54 362.0 Tm (run, the 54 executed checkpoints matched. Coverage is sampled only after a checkpoint passes the) Tj
+/F1 9 Tf 1 0 0 1 54 350.0 Tm (scoreboard.) Tj
+/F1 9 Tf 1 0 0 1 54 336.0 Tm (The random collector hit 64 of 64 configured bins: 8/8 single coverpoints and 3/3 crosses. It observed) Tj
+/F1 9 Tf 1 0 0 1 54 324.0 Tm (all 12 supported opcodes, destination and result classes, immediate classes, BEQ outcomes and) Tj
+/F1 9 Tf 1 0 0 1 54 312.0 Tm (displacement directions, memory index classes, the specified instruction/destination and) Tj
+/F1 9 Tf 1 0 0 1 54 300.0 Tm (branch/load-store crosses, and a distinct-address alias. Reset is checked separately by a directed test;) Tj
+/F1 9 Tf 1 0 0 1 54 288.0 Tm (directed coverage is not aggregated into this collector.) Tj
+/F2 13 Tf 1 0 0 1 54 274.0 Tm (4. Mutation results) Tj
+/F1 9 Tf 1 0 0 1 54 252.0 Tm (Released practice pool: 8/8 found. Gradescope hidden pool: 14/20 found \(70%\), comprising standard 8/8,) Tj
+/F1 9 Tf 1 0 0 1 54 240.0 Tm (hard 6/8, and very hard 0/4. Gradescope states that 5% found/total meets the full-credit threshold. The) Tj
+/F1 9 Tf 1 0 0 1 54 228.0 Tm (result is a threshold pass, not evidence that all hidden faults were detected.) Tj
+/F1 9 Tf 1 0 0 1 54 214.0 Tm (Six hidden mutants survived: two hard and four very hard. Their individual rows were not available when) Tj
+/F1 9 Tf 1 0 0 1 54 202.0 Tm (this report was prepared, so their identities and whether each represents a reachability, observability,) Tj
+/F1 9 Tf 1 0 0 1 54 190.0 Tm (or checking gap cannot yet be responsibly classified. Reported detection speed was 57.2/100, median time) Tj
+/F1 9 Tf 1 0 0 1 54 178.0 Tm (to first failure 343 ns; the clean run was 13.2 us simulated and 5.9 s wall time.) Tj
+/F2 13 Tf 1 0 0 1 54 164.0 Tm (5. Assertions and lint) Tj
+/F1 9 Tf 1 0 0 1 54 142.0 Tm (The Cocotb Python assertions and the SystemVerilog assertions are distinct evidence. With) Tj
+/F1 9 Tf 1 0 0 1 54 130.0 Tm (RV32I_ASSERTIONS enabled under Verilator, properties check x0 behavior, JAL link value, taken and) Tj
+/F1 9 Tf 1 0 0 1 54 118.0 Tm (not-taken BEQ selection, and load/store address behavior \(plus store source data\). The assertion-enabled) Tj
+/F1 9 Tf 1 0 0 1 54 106.0 Tm (regression passed 10/10 tests.) Tj
+/F1 8 Tf 0.45 g 54 34 Td (RV32I Track A | Sign-off report | Page 1) Tj 0 g
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3786 >>
+stream
+BT
+/F1 9 Tf 1 0 0 1 54 738.0 Tm (Verilator lint completed with two documented UNUSEDSIGNAL warnings for address bits intentionally) Tj
+/F1 9 Tf 1 0 0 1 54 726.0 Tm (excluded by the harness memory index addr[7:2]. The unused core control signal identified earlier was) Tj
+/F1 9 Tf 1 0 0 1 54 714.0 Tm (removed. These warnings describe the harness address mapping and are not represented as a) Tj
+/F1 9 Tf 1 0 0 1 54 702.0 Tm (clean-warning-free lint result.) Tj
+/F2 13 Tf 1 0 0 1 54 688.0 Tm (6. Findings and residual risks) Tj
+/F1 9 Tf 1 0 0 1 54 666.0 Tm (- Invalid R-type funct3/funct7 combinations are not tested as required NOPs: Gradescope's trusted) Tj
+/F1 9 Tf 1 0 0 1 54 654.0 Tm (clean core enables R-type writeback by major opcode for such encodings. The test was narrowed to) Tj
+/F1 9 Tf 1 0 0 1 54 642.0 Tm (unsupported major opcodes that take the default decode. The specification-versus-baseline gap) Tj
+/F1 9 Tf 1 0 0 1 54 630.0 Tm (remains unresolved.) Tj
+/F1 9 Tf 1 0 0 1 54 616.0 Tm (- Six hidden mutants remain; individual mutant-level analysis is pending publication of Gradescope) Tj
+/F1 9 Tf 1 0 0 1 54 604.0 Tm (rows.) Tj
+/F1 9 Tf 1 0 0 1 54 590.0 Tm (- PC behavior is checked indirectly, not compared through a public per-cycle PC port. The memory) Tj
+/F1 9 Tf 1 0 0 1 54 578.0 Tm (checks reflect the harness's aligned word-access and 64-word index mapping.) Tj
+/F1 9 Tf 1 0 0 1 54 564.0 Tm (- The loader depends on simulator hierarchy names. The collector covers only the seeded random) Tj
+/F1 9 Tf 1 0 0 1 54 552.0 Tm (run; no coverage-convergence curve or soak after closure was captured.) Tj
+/F1 9 Tf 1 0 0 1 54 538.0 Tm (- Reset checks address the PC behavior exercised by the directed test; register and data-memory) Tj
+/F1 9 Tf 1 0 0 1 54 526.0 Tm (initial values are not reset guarantees. Physical timing, synthesis, and all 2^32 instruction) Tj
+/F1 9 Tf 1 0 0 1 54 514.0 Tm (words are out of scope.) Tj
+/F2 13 Tf 1 0 0 1 54 500.0 Tm (7. Reproduction commands) Tj
+/F1 8.5 Tf 1 0 0 1 64 478.0 Tm (make -B -C capstone/riscv SIM=icarus) Tj
+/F1 8.5 Tf 1 0 0 1 64 464.0 Tm (RV32I_SEED=5703 make -B -C capstone/riscv SIM=icarus) Tj
+/F1 8.5 Tf 1 0 0 1 64 450.0 Tm (make -B -C capstone/riscv SIM=verilator EXTRA_ARGS="--assert -DRV32I_ASSERTIONS") Tj
+/F1 9 Tf 1 0 0 1 54 436.0 Tm (Verilator lint command: verilator --lint-only -Wall -Wno-fatal --assert -DRV32I_ASSERTIONS --top-module) Tj
+/F1 9 Tf 1 0 0 1 54 424.0 Tm (rv32i_top capstone/riscv/rv32i_core.sv capstone/riscv/rv32i_top.sv capstone/riscv/rv32i_imem.sv) Tj
+/F1 9 Tf 1 0 0 1 54 412.0 Tm (capstone/riscv/rv32i_dmem.sv) Tj
+/F2 13 Tf 1 0 0 1 54 398.0 Tm (Sign-off disposition) Tj
+/F1 9 Tf 1 0 0 1 54 376.0 Tm (The clean baseline passed and the hidden-pool result exceeds Gradescope's stated mutation threshold. The) Tj
+/F1 9 Tf 1 0 0 1 54 364.0 Tm (project is signed off against those measured criteria with the limitations above explicitly retained.) Tj
+/F1 9 Tf 1 0 0 1 54 352.0 Tm (Revisit the survivor analysis when per-mutant rows are published and seek clarification on invalid R-type) Tj
+/F1 9 Tf 1 0 0 1 54 340.0 Tm (function-field behavior before claiming complete specification closure.) Tj
+/F2 13 Tf 1 0 0 1 54 326.0 Tm (Contribution and AI disclosure) Tj
+/F1 9 Tf 1 0 0 1 54 304.0 Tm (Justin Gilmore is the sole reported human team member and owns 100% of the human team contribution. VS) Tj
+/F1 9 Tf 1 0 0 1 54 292.0 Tm (Code Copilot assisted with code, debugging, explanations, and document drafting. Justin reviewed the work) Tj
+/F1 9 Tf 1 0 0 1 54 280.0 Tm (and verified it through local Icarus/Verilator regressions and the Gradescope clean-baseline and mutation) Tj
+/F1 9 Tf 1 0 0 1 54 268.0 Tm (results.) Tj
+/F1 8 Tf 0.45 g 54 34 Td (RV32I Track A | Sign-off report | Page 2) Tj 0 g
+ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000272 00000 n 
+0000000408 00000 n 
+0000005611 00000 n 
+0000005747 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+9585
+%%EOF
