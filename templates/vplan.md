@@ -117,7 +117,7 @@ is not yet aggregated into that report.
 
 | ID | Coverpoint | Planned bins | Why these bins matter |
 |----|------------|---------------|-----------------------|
-| C1 | Executed instruction | All 12 supported instructions; unsupported encoding classes tracked separately | Shows which contract operations and NOP cases actually executed |
+| C1 | Executed instruction | All 12 supported instructions; unsupported major-opcode classes tracked separately | Shows which contract operations and default-NOP cases actually executed |
 | C2 | Destination class | `x0`, nonzero register, for instructions that write a destination | Finds write suppression and destination decode errors |
 | C3 | Arithmetic/logical result class | Zero, nonzero, and selected sign/bit-boundary results | Exercises result selection and boundary-sensitive behavior without treating every data value as a distinct scenario |
 | C4 | Immediate class by format | Zero, positive, negative, and selected representable boundary values | Targets sign extension and immediate reconstruction |
@@ -140,8 +140,12 @@ is not yet aggregated into that report.
 - Immediate bins are sampled only for instruction formats that contain an
   immediate. Min/max values must be representable by that format and satisfy
   the word-alignment contract where applicable.
-- No unsupported encoding is excluded from testing as “illegal stimulus”:
-  the specification requires unsupported encodings to behave as NOPs.
+- Unsupported major opcodes are tested as NOPs. Invalid function-field
+  combinations are not currently pass/fail cases: the Gradescope clean-core
+  run failed on this test, and the original core decode enables R-type
+  writeback based on opcode without rejecting every invalid `funct3`/`funct7`.
+  This is a specification-versus-baseline gap, not evidence that those
+  encodings are legal.
 - No cross is removed from the denominator merely because it is difficult to
   reach. Any structurally inapplicable category is excluded by defining the
   coverpoint's applicable population, with that decision documented here.
@@ -162,7 +166,7 @@ planned coverage expansion below.
 | `test_memory_address_boundaries` (existing) | F9–F10, F14–F16; scenarios for C1, C2, C4, C6 and X1/X3 (not yet collected) | Directed | Loads/stores check indices 0, interior, and 63; aliases; aligned immediate boundaries; and 32-bit address wrap |
 | `test_branch_signed_and_zero_offsets` (existing) | F11, F15; scenarios for C1/C5 and X2 (not yet collected) | Directed | Taken/not-taken branches with zero, forward, and backward displacements produce expected marker effects, including a target with bit 1 set |
 | `test_jal_to_x0` (existing) | F12, F14–F15; destination `x0` case | Directed | JAL reaches its target while discarding its link write to `x0` |
-| `test_unsupported_encodings_are_nops` (existing) | F13, F15; representative opcode and field classes | Directed encoding classes | Unsupported encodings advance without register or memory side effects |
+| `test_unsupported_encodings_are_nops` (existing) | F13, F15; unsupported major opcodes | Directed encoding classes | Default-decoded unsupported opcodes advance without register or memory side effects |
 | `test_reset_restart` (existing) | F17; reset/restart case | Directed | Assert reset for one active edge while a side-effect-free instruction is current; verify fetch restarts from address zero through program effects |
 | `test_random_programs` (existing) | F1–F12, F14–F16; sampled legal-opcode C1, C2–C6, and X1–X3 bins | Seeded constrained-random | A bounded legal program is preflighted with a separate ISS run; every executed checkpoint matches; seed, instruction image, coverage bins, and comparison count are reported |
 | SystemVerilog property assertions (implemented; enable with `RV32I_ASSERTIONS`) | F12, F14–F16 | x0 read/storage, JAL link, both BEQ outcomes, LW effective address, and SW address/data | Assertions enabled under Verilator; all 10 Cocotb tests passed with assertions active |
@@ -182,7 +186,7 @@ is covered separately and updates the ISS PC.
 
 | ID | Ambiguity or risk | Source / evidence | Decision for this plan | Residual risk / status |
 |----|-------------------|------------------|------------------------|------------------------|
-| R1 | “Everything else” is a broad description of unsupported encodings; the spec does not list every invalid opcode/funct-field combination. | Supported instruction subset; RTL decode inspected | Treat only canonical encodings of the 12 listed instructions as supported. Directed tests cover an unsupported major opcode and representative invalid `funct3`/`funct7` cases, requiring NOP behavior. | The 2^32 encoding space is not exhaustively tested; only representative unsupported encodings are covered. |
+| R1 | “Everything else” is a broad description of unsupported encodings; the spec does not list every invalid opcode/funct-field combination. | Supported instruction subset; Gradescope clean baseline; original core decode | Treat only canonical encodings of the 12 listed instructions as supported. Test NOP behavior for unsupported major opcodes that reach the default decode. | Invalid function-field combinations are not pass/fail tested because the clean core enables R-type writeback by major opcode; this possible spec violation needs course clarification. The 2^32 encoding space is not exhaustively tested. |
 | R2 | Side effects while reset is asserted are not specified beyond the PC reset behavior. | Reset section; RTL has separate register/memory write logic not gated by `rst_n` | Require PC to reset on the active edge. Assert reset for one edge while a side-effect-free instruction is at the current PC, then deassert before the next edge. | Behavior of instruction side effects while reset is low remains unspecified and unverified. |
 | R3 | Register-file initial values are undefined by reset; data-memory initial state is not part of the core reset contract. | Reset section; fixed harness implementation | The smoke test initializes values through executed instructions. `CoreEnv.load()` back-door initializes registers and data memory for directed tests. Neither setup is counted as reset verification. | Unwritten registers and memory locations have no functional initial-state guarantee from reset. |
 | R4 | Instruction memory is loaded from `program.hex` at time zero; no public run-time load interface is exposed. | `rv32i_imem.sv`, `rv32i_top.sv` | Directed and random environment tests use the documented simulator-hierarchy loader. The random test logs its seed and exact generated image and preflights control flow in the ISS. | The environment depends on internal hierarchy names; a public load port or simulator-independent image-generation flow is not implemented. |
@@ -200,15 +204,21 @@ testing every unsupported 32-bit encoding.
 Sign-off is a documented engineering judgment, not a claim that the core is
 bug-free.
 
-- **Clean baseline:** all enabled tests pass on clean RTL. The current smoke
-  test has passed locally with Icarus; this is bring-up evidence, not closure.
+- **Clean baseline:** all 10 tests pass locally with Icarus on both the current
+  RTL and the repository's original clean core. The Gradescope trusted-core
+  result remains pending a new submission.
 - **Gradescope baseline status:** submission 452102666 passed `test_smoke`, but
-  its nine `test_final` cases failed at 0.00 ns on the trusted clean design.
-  The environment used Cocotb's newer `unit=` timer keyword, while the
-  supplied smoke test uses the older-compatible `units=` spelling. The
-  environment now uses `units=`, and the extended tests use a testbench-owned
-  ISS. The local Icarus suite passes 10/10 after these changes; the fix is not
-  considered verified on the trusted Gradescope files until it is resubmitted.
+  its nine `test_final` cases failed at 0.00 ns. The environment used Cocotb's
+  newer `unit=` timer keyword; it now uses the older-compatible `units=`
+  spelling. The extended tests also use a testbench-owned ISS because
+  Gradescope replaces the course model. Submission 452106061 then passed 9/10;
+  its remaining failure was the unsupported-encoding test at 141 ns. That test
+  included invalid R-type function fields, but the original clean core enables
+  R-type writeback by major opcode without rejecting every invalid
+  `funct3`/`funct7`. The test now checks unsupported major opcodes that take the
+  default NOP decode. The complete Icarus suite passes 10/10 on both the
+  current RTL and the repository's original clean core. This is a local
+  baseline proxy; submit again to verify against Gradescope's trusted files.
 - **Checking evidence:** zero mismatches; report the number of ISS comparisons
   and assert that it is nonzero and equal to the expected checkpoint count.
 - **Functional coverage:** hit every required bin and cross, or classify each
