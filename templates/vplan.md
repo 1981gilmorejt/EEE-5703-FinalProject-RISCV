@@ -39,8 +39,10 @@ memories and top-level wrapper are the fixed simulation harness.
 
 **Environment and assumptions**
 
-- Use the supplied cocotb testbench, Icarus for local simulation, and
-  `lib/models/rv32i_model.py` as the instruction-set reference model (ISS).
+- Use the supplied cocotb testbench and Icarus for local simulation.
+  `test_smoke.py` uses the course ISS; the extended tests use the self-contained
+  `capstone/riscv/env/rv32i_model.py` so their expected behavior does not
+  depend on a course file that Gradescope replaces.
 - `program.hex` is loaded into instruction memory at simulation startup. The
   top-level harness has no public run-time load interface. `CoreEnv.load()`
   currently replaces the instruction image and initializes data memory and
@@ -200,6 +202,13 @@ bug-free.
 
 - **Clean baseline:** all enabled tests pass on clean RTL. The current smoke
   test has passed locally with Icarus; this is bring-up evidence, not closure.
+- **Gradescope baseline status:** submission 452102666 passed `test_smoke`, but
+  its nine `test_final` cases failed at 0.00 ns on the trusted clean design.
+  The environment used Cocotb's newer `unit=` timer keyword, while the
+  supplied smoke test uses the older-compatible `units=` spelling. The
+  environment now uses `units=`, and the extended tests use a testbench-owned
+  ISS. The local Icarus suite passes 10/10 after these changes; the fix is not
+  considered verified on the trusted Gradescope files until it is resubmitted.
 - **Checking evidence:** zero mismatches; report the number of ISS comparisons
   and assert that it is nonzero and equal to the expected checkpoint count.
 - **Functional coverage:** hit every required bin and cross, or classify each

@@ -2,7 +2,7 @@
 
 from cocotb.triggers import Timer
 
-from models.rv32i_model import RV32I
+from .rv32i_model import RV32I
 
 
 WORDS = 64
@@ -49,7 +49,7 @@ class CoreEnv:
             dut.u_core.regs[i].value = initial_regs[i]
 
         dut.rst_n.value = 1
-        await Timer(1, unit="ns")
+        await Timer(1, units="ns")
 
         self.iss = RV32I(words)
         self.iss.dmem = list(data_words)
@@ -88,23 +88,23 @@ class CoreEnv:
         await self._clock_edge()
         self.dut.rst_n.value = 1
         self.iss.pc = 0
-        await Timer(1, unit="ns")
+        await Timer(1, units="ns")
         await self.check("reset: architectural state")
 
     async def _clock_edge(self):
         self.dut.clk.value = 1
-        await Timer(5, unit="ns")
+        await Timer(5, units="ns")
         self.dut.clk.value = 0
-        await Timer(5, unit="ns")
+        await Timer(5, units="ns")
 
     async def read_register(self, index):
         self.dut.dbg_sel.value = index
-        await Timer(1, unit="ns")
+        await Timer(1, units="ns")
         return int(self.dut.dbg_reg.value)
 
     async def read_memory(self, index):
         self.dut.dbg_dmem_idx.value = index
-        await Timer(1, unit="ns")
+        await Timer(1, units="ns")
         return int(self.dut.dbg_dmem_data.value)
 
     async def check(self, where):

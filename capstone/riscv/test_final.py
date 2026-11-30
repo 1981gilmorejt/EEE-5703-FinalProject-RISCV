@@ -7,7 +7,7 @@ import cocotb
 
 from env.coverage import RV32ICoverage
 from env.core_env import CoreEnv
-from models.rv32i_model import (
+from env.rv32i_model import (
     ADD, ADDI, AND, ANDI, BEQ, JAL, LW, OR, ORI, RV32I, SUB, SW, XOR,
     OP_BRANCH, OP_ITYPE, OP_LOAD, OP_RTYPE, OP_STORE,
     enc_b, enc_i, enc_r, enc_s,

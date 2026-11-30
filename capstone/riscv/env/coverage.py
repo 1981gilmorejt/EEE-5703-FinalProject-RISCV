@@ -1,6 +1,6 @@
 """Lightweight functional coverage for executed RV32I instructions."""
 
-from models.rv32i_model import (
+from .rv32i_model import (
     OP_BRANCH,
     OP_ITYPE,
     OP_JAL,
