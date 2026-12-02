@@ -160,7 +160,7 @@ planned coverage expansion below.
 | Test | Features / coverage | Kind | Pass criterion |
 |------|---------------------|------|----------------|
 | `test_smoke` | F1–F12; intended C1 contribution (not yet instrumented) | Directed bring-up | All expected register and data-memory checks match the ISS; program image matches the test program |
-| `test_first_program` | `add`, `addi`, `sw`, `lw`; per-instruction register/data-memory checks | Directed environment test | Every checkpoint matches the ISS; final stored and loaded values are correct |
+| `test_first_program` | F1 (`add`), F6 (`addi`), F10 (`sw`), F9 (`lw`), F16; per-instruction register/data-memory checks | Directed environment test | Every checkpoint matches the ISS; final stored and loaded values are correct |
 | `test_control_flow_markers` | F11–F12; taken/not-taken branch and JAL visible effects | Directed environment test | Target/fall-through markers, skipped writes, and JAL link value match expectations |
 | `test_arithmetic_edges` | F1–F8, F14–F15; scenarios for C1–C4 and X1 (not yet collected) | Directed | Arithmetic/logical outputs match the ISS for zero, bit-boundary, signed-immediate, and destination-register-zero cases |
 | `test_memory_address_boundaries` | F9–F10, F14–F16; scenarios for C1, C2, C4, C6 and X1/X3 (not yet collected) | Directed | Loads/stores check indices 0, interior, and 63; aliases; aligned immediate boundaries; and 32-bit address wrap |
