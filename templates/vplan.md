@@ -159,17 +159,18 @@ planned coverage expansion below.
 
 | Test | Features / coverage | Kind | Pass criterion |
 |------|---------------------|------|----------------|
-| `test_smoke` (existing) | F1–F12; intended C1 contribution (not yet instrumented) | Directed bring-up | All expected register and data-memory checks match the ISS; program image matches the test program |
-| `test_first_program` (existing) | `add`, `addi`, `sw`, `lw`; per-instruction register/data-memory checks | Directed environment test | Every checkpoint matches the ISS; final stored and loaded values are correct |
-| `test_control_flow_markers` (existing) | F11–F12; taken/not-taken branch and JAL visible effects | Directed environment test | Target/fall-through markers, skipped writes, and JAL link value match expectations |
-| `test_arithmetic_edges` (existing) | F1–F8, F14–F15; scenarios for C1–C4 and X1 (not yet collected) | Directed | Arithmetic/logical outputs match the ISS for zero, bit-boundary, signed-immediate, and `rd=x0` cases |
-| `test_memory_address_boundaries` (existing) | F9–F10, F14–F16; scenarios for C1, C2, C4, C6 and X1/X3 (not yet collected) | Directed | Loads/stores check indices 0, interior, and 63; aliases; aligned immediate boundaries; and 32-bit address wrap |
-| `test_branch_signed_and_zero_offsets` (existing) | F11, F15; scenarios for C1/C5 and X2 (not yet collected) | Directed | Taken/not-taken branches with zero, forward, and backward displacements produce expected marker effects, including a target with bit 1 set |
-| `test_jal_to_x0` (existing) | F12, F14–F15; destination `x0` case | Directed | JAL reaches its target while discarding its link write to `x0` |
-| `test_unsupported_encodings_are_nops` (existing) | F13, F15; unsupported major opcodes | Directed encoding classes | Default-decoded unsupported opcodes advance without register or memory side effects |
-| `test_reset_restart` (existing) | F17; reset/restart case | Directed | Assert reset for one active edge while a side-effect-free instruction is current; verify fetch restarts from address zero through program effects |
-| `test_random_programs` (existing) | F1–F12, F14–F16; sampled legal-opcode C1, C2–C6, and X1–X3 bins | Seeded constrained-random | A bounded legal program is preflighted with a separate ISS run; every executed checkpoint matches; seed, instruction image, coverage bins, and comparison count are reported |
-| SystemVerilog property assertions (implemented; enable with `RV32I_ASSERTIONS`) | F12, F14–F16 | x0 read/storage, JAL link, both BEQ outcomes, LW effective address, and SW address/data | Assertions enabled under Verilator; all 10 Cocotb tests passed with assertions active |
+| `test_smoke` | F1–F12; intended C1 contribution (not yet instrumented) | Directed bring-up | All expected register and data-memory checks match the ISS; program image matches the test program |
+| `test_first_program` | `add`, `addi`, `sw`, `lw`; per-instruction register/data-memory checks | Directed environment test | Every checkpoint matches the ISS; final stored and loaded values are correct |
+| `test_control_flow_markers` | F11–F12; taken/not-taken branch and JAL visible effects | Directed environment test | Target/fall-through markers, skipped writes, and JAL link value match expectations |
+| `test_arithmetic_edges` | F1–F8, F14–F15; scenarios for C1–C4 and X1 (not yet collected) | Directed | Arithmetic/logical outputs match the ISS for zero, bit-boundary, signed-immediate, and destination-register-zero cases |
+| `test_memory_address_boundaries` | F9–F10, F14–F16; scenarios for C1, C2, C4, C6 and X1/X3 (not yet collected) | Directed | Loads/stores check indices 0, interior, and 63; aliases; aligned immediate boundaries; and 32-bit address wrap |
+| `test_branch_signed_and_zero_offsets` | F11, F15; scenarios for C1/C5 and X2 (not yet collected) | Directed | Taken/not-taken branches with zero, forward, and backward displacements produce expected marker effects, including a target with bit 1 set |
+| `test_jal_to_x0` | F12, F14–F15; destination-register-zero case | Directed | JAL reaches its target while discarding its link write to register zero |
+| `test_unsupported_encodings_are_nops` | F13, F15; unsupported major opcodes | Directed encoding classes | Default-decoded unsupported opcodes advance without register or memory side effects |
+| `test_reset_restart` | F17; reset/restart case | Directed | Assert reset for one active edge while a side-effect-free instruction is current; verify fetch restarts from address zero through program effects |
+| `test_random_programs` | F1–F12, F14–F16; sampled legal-opcode C1, C2–C6, and X1–X3 bins | Seeded constrained-random | A bounded legal program is preflighted with a separate ISS run; every executed checkpoint matches; seed, instruction image, coverage bins, and comparison count are reported |
+
+SystemVerilog property assertions (enable with `RV32I_ASSERTIONS`) are a separate check of F12 and F14–F16: register-zero read/storage, JAL link, both BEQ outcomes, LW effective address, and SW address/data. All 10 Cocotb tests passed with them enabled under Verilator.
 
 Random stimulus is constrained to supported encodings, initialized registers
 and data memory, the 64-word program limit, aligned word accesses, and bounded
@@ -182,7 +183,7 @@ instruction image are logged for reproduction. Directed tests remain
 responsible for required corners that random sampling may miss. Reset injection
 is covered separately and updates the ISS PC.
 
-## 5. Ambiguities, risks, and decisions
+## 5. Risk and spec ambiguity
 
 | ID | Ambiguity or risk | Source / evidence | Decision for this plan | Residual risk / status |
 |----|-------------------|------------------|------------------------|------------------------|
